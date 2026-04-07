@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Smart AI Interview Practice Platform (MVP)
 
-## Getting Started
+A polished, production-style MVP for students and early professionals to practice interviews with AI-generated role-specific questions, structured feedback, and guided answer improvement.
 
-First, run the development server:
+## Tech Stack
+
+- Next.js (App Router)
+- TypeScript
+- Tailwind CSS
+- OpenAI or Mistral API (server-side only)
+- React hooks and local state
+- Zod for response validation
+
+## Features
+
+- Role selection with standard role options + custom role
+- AI-generated role-specific interview questions
+- Text-based answer submission and evaluation
+- Structured feedback:
+  - Overall score
+  - Clarity, Structure, Relevance, Confidence scores
+  - Strengths, weaknesses, actionable suggestions
+- "Improve My Answer" with:
+  - Improved answer
+  - Changes made
+  - Learning tips
+- Session summary with average scoring and growth guidance
+- Graceful API fallback mock data for development reliability
+
+## Project Structure
+
+```text
+src/
+  app/
+    api/interview/{question,evaluate,improve,summary}/route.ts
+    roles/page.tsx
+    session/page.tsx
+    summary/page.tsx
+    page.tsx
+  components/
+    interview/
+    landing/
+    layout/
+    ui/
+  hooks/
+    useInterviewSession.ts
+  lib/
+    aiService.ts
+    apiClient.ts
+    openai.ts
+  types/
+    interview.ts
+  utils/
+    mockData.ts
+    prompts.ts
+    roles.ts
+```
+
+## Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Create environment file:
+
+```bash
+cp .env.local.example .env.local
+```
+
+3. Configure AI provider in `.env.local`:
+
+```bash
+AI_PROVIDER=openai
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_MODEL=gpt-4.1-mini
+```
+
+For Mistral:
+
+```bash
+AI_PROVIDER=mistral
+MISTRAL_API_KEY=your_mistral_api_key_here
+MISTRAL_MODEL=ministral-8b-latest
+```
+
+4. Start development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+5. Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## API Security Notes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- AI provider keys are only used server-side in route handlers.
+- No secret key is exposed to client components.
+- If provider key is missing, the app uses safe fallback mock responses for local development.
+- Sensitive project mode guards included:
+  - Input length limits and trimming
+  - Prompt-injection pattern checks
+  - In-memory API rate limiting (20 requests/minute per client fingerprint)
+  - AI timeout + retry for resilience
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev` - start dev server
+- `npm run build` - production build
+- `npm run start` - run production server
+- `npm run lint` - lint project
