@@ -38,6 +38,8 @@ function SessionContent() {
   } = useInterviewSession(role);
 
   const isBusy = useMemo(() => status !== "idle", [status]);
+  const isAnswerLongEnough = useMemo(() => currentAnswer.trim().length >= 8, [currentAnswer]);
+  const hasAnswerInput = useMemo(() => currentAnswer.trim().length > 0, [currentAnswer]);
 
   if (!role) {
     return (
@@ -68,10 +70,10 @@ function SessionContent() {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 px-6 py-8 lg:grid-cols-[300px_1fr]">
+    <div className="mx-auto grid max-w-6xl gap-6 px-6 py-8 lg:grid-cols-[300px_1fr] lg:py-10">
       <aside className="space-y-4">
         <ProgressIndicator current={progress.current} total={MAX_QUESTIONS_PER_SESSION} />
-        <Card>
+        <Card className="border-indigo-100">
           <h2 className="font-semibold text-slate-900">Session details</h2>
           <p className="mt-1 text-sm text-slate-600">Role: {role}</p>
           <p className="text-sm text-slate-600">Completed: {progress.completed}</p>
@@ -88,22 +90,30 @@ function SessionContent() {
           </div>
         )}
 
-        {status === "loadingQuestion" && <LoadingSpinner label="Generating your next question..." />}
+        {status === "loadingQuestion" && (
+          <Card className="border-indigo-100 bg-linear-to-r from-white to-indigo-50/70">
+            <LoadingSpinner label="Generating your next question..." />
+          </Card>
+        )}
 
         {currentQuestion && (
           <>
             <QuestionCard question={currentQuestion} role={role} />
-            <Card className="space-y-4">
+            <Card className="space-y-4 border-indigo-100">
               <AnswerBox value={currentAnswer} onChange={setCurrentAnswer} disabled={isBusy} />
               <div className="flex flex-wrap gap-3">
-                <Button onClick={submitAnswer} loading={status === "evaluating"}>
+                <Button
+                  onClick={submitAnswer}
+                  loading={status === "evaluating"}
+                  disabled={!isAnswerLongEnough || isBusy}
+                >
                   Submit Answer
                 </Button>
                 <Button
                   variant="secondary"
                   onClick={improveAnswer}
                   loading={status === "improving"}
-                  disabled={!currentAnswer.trim()}
+                  disabled={!hasAnswerInput || isBusy}
                 >
                   Improve My Answer
                 </Button>

@@ -9,9 +9,30 @@ import { ROLE_OPTIONS } from "@/utils/roles";
 export function RoleSelector() {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState(ROLE_OPTIONS[0].label);
-  const [customRole, setCustomRole] = useState("");
+  const [searchOrCustomRole, setSearchOrCustomRole] = useState("");
 
-  const finalRole = useMemo(() => customRole.trim() || selectedRole, [customRole, selectedRole]);
+  const filteredRoles = useMemo(() => {
+    const query = searchOrCustomRole.trim().toLowerCase();
+    if (!query) return ROLE_OPTIONS;
+    return ROLE_OPTIONS.filter(
+      (role) =>
+        role.label.toLowerCase().includes(query) || role.description.toLowerCase().includes(query),
+    );
+  }, [searchOrCustomRole]);
+
+  const matchesPredefinedRole = useMemo(
+    () =>
+      ROLE_OPTIONS.some(
+        (role) => role.label.toLowerCase() === searchOrCustomRole.trim().toLowerCase(),
+      ),
+    [searchOrCustomRole],
+  );
+
+  const finalRole = useMemo(() => {
+    const value = searchOrCustomRole.trim();
+    if (!value) return selectedRole;
+    return matchesPredefinedRole ? selectedRole : value;
+  }, [matchesPredefinedRole, searchOrCustomRole, selectedRole]);
 
   return (
     <Card className="mx-auto mt-10 max-w-3xl">
@@ -20,17 +41,29 @@ export function RoleSelector() {
         Select a role below or enter a custom role to personalize your interview session.
       </p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {ROLE_OPTIONS.map((role) => (
+      <label htmlFor="role-search" className="mt-6 block text-sm font-medium text-slate-700">
+        Search role or enter custom role
+      </label>
+      <input
+        id="role-search"
+        value={searchOrCustomRole}
+        onChange={(event) => setSearchOrCustomRole(event.target.value)}
+        maxLength={80}
+        placeholder="e.g. Frontend Developer or Business Analyst Intern"
+        className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-slate-900 outline-none ring-indigo-500 focus:ring"
+      />
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {filteredRoles.map((role) => (
           <button
             key={role.id}
             type="button"
             onClick={() => {
               setSelectedRole(role.label);
-              setCustomRole("");
+              setSearchOrCustomRole(role.label);
             }}
             className={`rounded-xl border p-4 text-left transition ${
-              selectedRole === role.label && !customRole
+              selectedRole === role.label
                 ? "border-indigo-600 bg-indigo-50"
                 : "border-slate-200 bg-white hover:bg-slate-50"
             }`}
@@ -41,20 +74,17 @@ export function RoleSelector() {
         ))}
       </div>
 
-      <label htmlFor="custom-role" className="mt-6 block text-sm font-medium text-slate-700">
-        Optional custom role
-      </label>
-      <input
-        id="custom-role"
-        value={customRole}
-        onChange={(event) => setCustomRole(event.target.value)}
-        maxLength={80}
-        placeholder="e.g. Business Analyst Intern"
-        className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-slate-900 outline-none ring-indigo-500 focus:ring"
-      />
+      {filteredRoles.length === 0 && (
+        <p className="mt-3 text-sm text-slate-600">
+          No predefined role matches. Your input will be used as a custom role.
+        </p>
+      )}
 
       <div className="mt-6 flex justify-end">
-        <Button onClick={() => router.push(`/session?role=${encodeURIComponent(finalRole)}`)}>
+        <Button
+          disabled={!finalRole.trim()}
+          onClick={() => router.push(`/session?role=${encodeURIComponent(finalRole)}`)}
+        >
           Start Interview Session
         </Button>
       </div>

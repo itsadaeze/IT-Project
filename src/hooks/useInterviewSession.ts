@@ -12,6 +12,17 @@ import {
 import { MAX_QUESTIONS_PER_SESSION } from "@/utils/roles";
 
 type SessionStatus = "idle" | "loadingQuestion" | "evaluating" | "improving";
+type PersistedSession = {
+  entries: SessionEntry[];
+  currentQuestion: InterviewQuestion | null;
+  currentAnswer: string;
+  currentEvaluation: EvaluationResult | null;
+  currentImprovement: ImprovementResult | null;
+};
+
+function getStorageKey(role: string) {
+  return `smart-interview-session:${role.toLowerCase().trim()}`;
+}
 
 export function useInterviewSession(role: string) {
   const [entries, setEntries] = useState<SessionEntry[]>([]);
@@ -21,18 +32,56 @@ export function useInterviewSession(role: string) {
   const [currentImprovement, setCurrentImprovement] = useState<ImprovementResult | null>(null);
   const [status, setStatus] = useState<SessionStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   const questionIndex = entries.length + 1;
   const isSessionComplete = entries.length >= MAX_QUESTIONS_PER_SESSION;
 
   useEffect(() => {
-    if (!role || currentQuestion || isSessionComplete) {
+    if (!role) return;
+    if (typeof window === "undefined") return;
+
+    try {
+      const raw = window.localStorage.getItem(getStorageKey(role));
+      if (!raw) {
+        setIsHydrated(true);
+        return;
+      }
+      const parsed = JSON.parse(raw) as PersistedSession;
+      setEntries(parsed.entries ?? []);
+      setCurrentQuestion(parsed.currentQuestion ?? null);
+      setCurrentAnswer(parsed.currentAnswer ?? "");
+      setCurrentEvaluation(parsed.currentEvaluation ?? null);
+      setCurrentImprovement(parsed.currentImprovement ?? null);
+    } catch {
+      // Ignore malformed local data and continue with a fresh session.
+    } finally {
+      setIsHydrated(true);
+    }
+  }, [role]);
+
+  useEffect(() => {
+    if (!role || !isHydrated) return;
+    if (typeof window === "undefined") return;
+
+    const payload: PersistedSession = {
+      entries,
+      currentQuestion,
+      currentAnswer,
+      currentEvaluation,
+      currentImprovement,
+    };
+    window.localStorage.setItem(getStorageKey(role), JSON.stringify(payload));
+  }, [role, isHydrated, entries, currentQuestion, currentAnswer, currentEvaluation, currentImprovement]);
+
+  useEffect(() => {
+    if (!role || !isHydrated || currentQuestion || isSessionComplete) {
       return;
     }
 
     void loadNextQuestion();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, currentQuestion, isSessionComplete]);
+  }, [role, isHydrated, currentQuestion, isSessionComplete]);
 
   const progress = useMemo(
     () => ({
@@ -59,8 +108,8 @@ export function useInterviewSession(role: string) {
       setCurrentAnswer("");
       setCurrentEvaluation(null);
       setCurrentImprovement(null);
-    } catch {
-      setError("Unable to load a new question. Please try again.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to load a new question. Please try again.");
     } finally {
       setStatus("idle");
     }
@@ -86,8 +135,8 @@ export function useInterviewSession(role: string) {
         currentAnswer.trim(),
       );
       setCurrentEvaluation(evaluation);
-    } catch {
-      setError("Evaluation failed. Please retry your submission.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Evaluation failed. Please retry your submission.");
     } finally {
       setStatus("idle");
     }
@@ -99,10 +148,6 @@ export function useInterviewSession(role: string) {
       setError("Write an answer first so we can improve it.");
       return;
     }
-    if (currentAnswer.trim().length < 8) {
-      setError("Please write a slightly longer answer so improvement can be meaningful.");
-      return;
-    }
 
     setStatus("improving");
     setError(null);
@@ -112,8 +157,8 @@ export function useInterviewSession(role: string) {
         currentAnswer.trim(),
       );
       setCurrentImprovement(improvement);
-    } catch {
-      setError("Could not improve your answer right now.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not improve your answer right now.");
     } finally {
       setStatus("idle");
     }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { ImprovementResult } from "@/types/interview";
 import { Button } from "@/components/ui/Button";
+import { cleanModelText } from "@/utils/textClean";
 
 export function ImprovementCard({ improvement }: { improvement: ImprovementResult }) {
   const [copied, setCopied] = useState(false);
@@ -23,14 +24,14 @@ export function ImprovementCard({ improvement }: { improvement: ImprovementResul
         </Button>
       </div>
       <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-800">
-        {improvement.improvedAnswer}
+        {cleanModelText(improvement.improvedAnswer)}
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <h4 className="font-semibold text-slate-800">Changes Made</h4>
           <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-slate-700">
             {improvement.changesMade.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{cleanModelText(item)}</li>
             ))}
           </ul>
         </div>
@@ -38,7 +39,7 @@ export function ImprovementCard({ improvement }: { improvement: ImprovementResul
           <h4 className="font-semibold text-slate-800">Learning Tips</h4>
           <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-slate-700">
             {improvement.learningTips.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{cleanModelText(item)}</li>
             ))}
           </ul>
         </div>

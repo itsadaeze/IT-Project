@@ -66,7 +66,8 @@ export async function getStructuredAiResponse<T>(
       }
 
       const parsed = JSON.parse(text) as unknown;
-      return schema.parse(parsed);
+      const normalized = normalizeKnownStringArrays(parsed);
+      return schema.parse(normalized);
     } catch (error) {
       lastError = error;
       if (attempt === maxAttempts) {
@@ -76,6 +77,52 @@ export async function getStructuredAiResponse<T>(
   }
 
   throw lastError instanceof Error ? lastError : new Error("AI request failed.");
+}
+
+function normalizeKnownStringArrays(payload: unknown): unknown {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return payload;
+  }
+
+  const result: Record<string, unknown> = { ...(payload as Record<string, unknown>) };
+  const keys = [
+    "strengths",
+    "weaknesses",
+    "suggestions",
+    "changesMade",
+    "learningTips",
+    "keyStrengths",
+    "keyAreasForImprovement",
+  ];
+
+  for (const key of keys) {
+    const value = result[key];
+    if (!Array.isArray(value)) continue;
+    result[key] = value.map((item) => toReadableString(item)).filter(Boolean);
+  }
+
+  return result;
+}
+
+function toReadableString(value: unknown): string {
+  if (typeof value === "string") {
+    return value.trim();
+  }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    const direct =
+      obj.text ??
+      obj.message ??
+      obj.value ??
+      obj.suggestion ??
+      obj.summary ??
+      obj.reason;
+    if (typeof direct === "string") {
+      return direct.trim();
+    }
+    return JSON.stringify(obj);
+  }
+  return String(value ?? "").trim();
 }
 
 async function requestAiText(prompt: string): Promise<string> {

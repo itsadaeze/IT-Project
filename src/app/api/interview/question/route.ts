@@ -10,7 +10,7 @@ import { questionGenerationPrompt } from "@/utils/prompts";
 const bodySchema = z.object({
   role: z.string().min(2).max(80),
   index: z.number().min(1),
-  askedQuestions: z.array(z.string().max(250)).max(20).default([]),
+  askedQuestions: z.array(z.string().max(1000)).max(20).default([]),
 });
 
 export async function POST(request: Request) {
